@@ -120,8 +120,8 @@ Mặc định `.env.example` cấu hình sẵn cho **`llama.cpp` (`llama-server`
 ```env
 LLM_PROVIDER=llamacpp
 LLM_BASE_URL=http://localhost:8080/v1
-MASTER_MODEL=Qwen 3.8 K_M Q4 27B
-DISCUSSION_MODELS=Qwen 3.8 K_M Q4 27B
+MASTER_MODEL=Qwen3.8-27B-UD-Q4_K_S
+DISCUSSION_MODELS=Qwen3.8-27B-UD-Q4_K_S
 LLM_CONTEXT_WINDOW=16384
 LLM_THINKING=false
 ```
@@ -129,7 +129,7 @@ LLM_THINKING=false
 Khởi chạy `llama-server` với Vulkan SDK (`-ngl 99` đẩy các layer lên GPU, `--jinja --reasoning off -c 16384` tắt thinking từ server để tránh cắt cụt chuỗi ReAct):
 
 ```powershell
-llama-server -m <path_to_qwen3.8_27b_q4_k_m.gguf> -ngl 99 --port 8080 --jinja --reasoning off -c 16384
+llama-server -m <path_to_Qwen3.8-27B-UD-Q4_K_S.gguf> -ngl 99 --port 8080 --jinja --reasoning off -c 16384
 ```
 
 Nếu dùng **Ollama**, **vLLM** hoặc **LM Studio**, bỏ comment block tương ứng trong `.env.example` để đổi `LLM_PROVIDER`, `LLM_BASE_URL`, `MASTER_MODEL`, `DISCUSSION_MODELS`.

@@ -140,7 +140,7 @@ class TestLocalLLMConfigAndRetry(unittest.TestCase):
 
     def test_local_providers_resolve_without_api_key(self):
         for provider, expected_url, expected_model in (
-            ("llamacpp", "http://localhost:8080/v1", "Qwen 3.8 K_M Q4 27B"),
+            ("llamacpp", "http://localhost:8080/v1", "Qwen3.8-27B-UD-Q4_K_S"),
             ("ollama", "http://localhost:11434/v1", "qwen3:30b"),
             ("vllm", "http://localhost:8000/v1", "Qwen/Qwen3-30B-A3B"),
         ):
@@ -512,7 +512,7 @@ class TestLocalLlamaCppAndBenchmarkOptimizations(unittest.TestCase):
             {
                 "LLM_PROVIDER": "openai_compatible",
                 "LLM_BASE_URL": "http://localhost:8080/v1",
-                "MASTER_MODEL": "Qwen 3.8 K_M Q4 27B",
+                "MASTER_MODEL": "Qwen3.8-27B-UD-Q4_K_S",
                 "LLM_THINKING": "auto",
                 "LLM_DISABLE_THINKING": "",
             },
