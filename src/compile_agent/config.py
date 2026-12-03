@@ -491,7 +491,7 @@ LOG_URL_TEMPLATE = os.getenv("LOG_URL_TEMPLATE", "")
 _PROVIDER_PRESETS = {
     "llamacpp": {
         "base_url": "http://localhost:8080/v1",
-        "master_model": "Qwen3.8-27B-UD-Q4_K_S",
+        "master_model": "Qwen3.8-27B-UD-Q4_K_M",
         "discussion_models": None,
         "embedding_model": "",
         "timeout": 240,
