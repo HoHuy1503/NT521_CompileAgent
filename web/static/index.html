@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NT521 CompileAgent — Interactive Demo &amp; ELF Verifier</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-[1640px] mx-auto px-5 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 font-mono font-bold text-white text-base">
+          CA
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-100">NT521 CompileAgent</h1>
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              100% Local LLM • $0.00
+            </span>
+          </div>
+          <p class="text-sm text-slate-400">Multi-Agent C/C++ Build Pipeline &amp; 4-Layer ELF Verifier Dashboard</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-1">
+        <button id="tab-live" class="px-4 py-2 rounded-md text-sm font-semibold transition bg-sky-500/20 text-sky-300 border border-sky-500/30">
+          Live Build
+        </button>
+        <button id="tab-replay" class="px-4 py-2 rounded-md text-sm font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">
+          Replay Benchmark
+        </button>
+      </div>
+
+      <!-- Live Environment Health -->
+      <div class="flex items-center gap-2.5 text-sm">
+        <div id="health-docker" class="flex items-center gap-2 px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-slate-400">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+          <span>Docker</span>
+        </div>
+        <div id="health-llm" class="flex items-center gap-2 px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-slate-400">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+          <span>Local LLM</span>
+        </div>
+        <button id="btn-refresh-health" title="Kiểm tra lại môi trường" class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300 hover:text-slate-100 hover:border-slate-700 transition text-sm font-medium">
+          Làm mới
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1640px] w-full mx-auto px-5 sm:px-6 py-6 space-y-6">
+    <!-- ==================== LIVE BUILD CONTROL PANEL ==================== -->
+    <section id="panel-live" class="glass-panel rounded-xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-slate-100">Biên dịch trực tiếp từ GitHub Repository</h2>
+          <p class="text-sm text-slate-400 mt-0.5">Dán bất kỳ link repo C/C++ nào. Nếu repo nằm trong CompileAgentBench (100 repo), tệp đích sẽ tự động điền; nếu là repo mới, hệ thống tự chạy chế độ Auto-Discovery ELF.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-slate-400 mr-1">Demo nhanh:</span>
+          <button class="preset-btn px-3 py-1.5 rounded-md bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-mono text-xs" data-url="https://github.com/kokke/tiny-AES-c" data-name="tiny-AES-c">tiny-AES-c (~8s)</button>
+          <button class="preset-btn px-3 py-1.5 rounded-md bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-mono text-xs" data-url="https://github.com/json-c/json-c" data-name="json-c">json-c</button>
+          <button class="preset-btn px-3 py-1.5 rounded-md bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-mono text-xs" data-url="https://github.com/bellard/quickjs" data-name="quickjs">quickjs</button>
+          <button class="preset-btn px-3 py-1.5 rounded-md bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-mono text-xs" data-url="https://github.com/madler/zlib" data-name="zlib">zlib</button>
+        </div>
+      </div>
+
+      <form id="build-form" class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+        <div class="lg:col-span-6">
+          <label class="block text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1.5">GitHub Repository URL</label>
+          <input id="input-repo-url" type="url" required placeholder="https://github.com/bellard/quickjs"
+            class="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-base text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 font-mono" />
+        </div>
+        <div class="lg:col-span-4">
+          <label class="block text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1.5">
+            Target Files <span id="target-mode-hint" class="normal-case font-normal text-sky-400">(để trống = Auto-Discovery ELF)</span>
+          </label>
+          <input id="input-targets" type="text" placeholder="vd: libz.so, qjs (tùy chọn)"
+            class="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-base text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 font-mono" />
+        </div>
+        <div class="lg:col-span-2 flex items-end gap-2">
+          <button id="btn-start-build" type="submit"
+            class="flex-1 px-4 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-base transition shadow-lg shadow-sky-500/20">
+            Bắt đầu Build
+          </button>
+          <button id="btn-cancel-build" type="button" class="hidden px-3.5 py-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-base font-medium transition">
+            Dừng
+          </button>
+        </div>
+
+        <div class="lg:col-span-12 flex flex-wrap items-center gap-6 pt-1 text-sm text-slate-300">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="opt-navigator" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-900 text-sky-500" />
+            <span>Bật <code class="text-sky-300">CompileNavigator</code></span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="opt-solver" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-900 text-sky-500" />
+            <span>Bật <code class="text-amber-300">ErrorSolver</code></span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="opt-keep-container" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-900 text-sky-500" />
+            <span>Giữ container sau build (để <b>Quick Run</b> &amp; <b>Download ELF</b>)</span>
+          </label>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== REPLAY MODE CONTROL PANEL ==================== -->
+    <section id="panel-replay" class="hidden glass-panel rounded-xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-slate-100">Replay Thực Nghiệm (100 Repo Benchmark &amp; Ablation)</h2>
+          <p class="text-sm text-slate-400 mt-0.5">Phát lại từng bước suy luận &amp; kết quả kiểm định 4 tầng từ log thực tế trong <code class="text-slate-300">outputs/runs/</code> — không cần chờ GPU.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-slate-400 mr-1">Ca tiêu biểu (Slide 24):</span>
+          <button class="spotlight-btn px-3 py-1.5 rounded-md bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition font-mono text-xs font-semibold" data-project="libgcrypt">libgcrypt</button>
+          <button class="spotlight-btn px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition font-mono text-xs" data-project="openssl">openssl</button>
+          <button class="spotlight-btn px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition font-mono text-xs" data-project="curl">curl</button>
+          <button class="spotlight-btn px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition font-mono text-xs" data-project="quickjs">quickjs</button>
+          <button class="spotlight-btn px-3 py-1.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition font-mono text-xs" data-project="masscan">masscan (fail)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+        <div class="md:col-span-3">
+          <label class="block text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1.5">Tập thực nghiệm (Run)</label>
+          <select id="replay-run-select" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-base text-slate-100 focus:outline-none focus:border-sky-500"></select>
+        </div>
+        <div class="md:col-span-4">
+          <label class="block text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1.5">Chọn dự án (<span id="replay-count">0</span> logs)</label>
+          <select id="replay-project-select" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-base text-slate-100 font-mono focus:outline-none focus:border-sky-500"></select>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1.5">Tốc độ phát</label>
+          <select id="replay-speed" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-base text-slate-100 focus:outline-none focus:border-sky-500">
+            <option value="800">1x (0.8s / bước)</option>
+            <option value="250" selected>3x (0.25s / bước)</option>
+            <option value="70">10x (nhanh)</option>
+            <option value="0">Instant (hiện tất cả)</option>
+          </select>
+        </div>
+        <div class="md:col-span-3 flex gap-2">
+          <button id="btn-replay-play" class="flex-1 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-base transition">
+            Phát Replay
+          </button>
+          <button id="btn-replay-stop" class="hidden px-3.5 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-base transition">
+            Dừng
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4-STAGE PIPELINE STEPPER ==================== -->
+    <section id="pipeline-bar" class="glass-panel rounded-xl p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <span id="session-title" class="font-mono font-semibold text-base text-slate-100">Chưa có phiên chạy nào</span>
+          <span id="session-badge" class="hidden px-2.5 py-0.5 text-xs font-semibold rounded-full"></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 text-sm text-slate-400 font-mono">
+          <span>Thời gian: <b id="metric-time" class="text-slate-100">0.0s</b></span>
+          <span>Steps: <b id="metric-steps" class="text-slate-100">0</b></span>
+          <span>Shell: <b id="metric-shell" class="text-emerald-300">0</b></span>
+          <span>Navigator: <b id="metric-nav" class="text-sky-300">0</b></span>
+          <span>ErrorSolver: <b id="metric-solver" class="text-amber-300">0</b></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div id="stage-clone" class="stage-box rounded-lg p-3.5 border border-slate-800 bg-slate-900/60 flex items-center gap-3.5">
+          <div class="stage-icon w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-sm font-bold shrink-0">1</div>
+          <div>
+            <div class="text-sm font-semibold text-slate-100">Clone &amp; Docker PTY</div>
+            <div class="text-xs text-slate-400">Cô lập + Snapshot ban đầu</div>
+          </div>
+        </div>
+        <div id="stage-navigator" class="stage-box rounded-lg p-3.5 border border-slate-800 bg-slate-900/60 flex items-center gap-3.5">
+          <div class="stage-icon w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-sm font-bold shrink-0">2</div>
+          <div>
+            <div class="text-sm font-semibold text-slate-100">CompileNavigator</div>
+            <div class="text-xs text-slate-400">Tìm &amp; trích xuất lệnh build</div>
+          </div>
+        </div>
+        <div id="stage-build" class="stage-box rounded-lg p-3.5 border border-slate-800 bg-slate-900/60 flex items-center gap-3.5">
+          <div class="stage-icon w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-sm font-bold shrink-0">3</div>
+          <div>
+            <div class="text-sm font-semibold text-slate-100">MasterAgent ReAct</div>
+            <div class="text-xs text-slate-400">Biên dịch &amp; sửa lỗi tự động</div>
+          </div>
+        </div>
+        <div id="stage-verify" class="stage-box rounded-lg p-3.5 border border-slate-800 bg-slate-900/60 flex items-center gap-3.5">
+          <div class="stage-icon w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-sm font-bold shrink-0">4</div>
+          <div>
+            <div class="text-sm font-semibold text-slate-100">Kiểm định 4 tầng</div>
+            <div class="text-xs text-slate-400">ELF Header • Target • ldd</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN TWO-COLUMN WORKSPACE ==================== -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <!-- LEFT COLUMN: Multi-Agent Timeline -->
+      <section class="xl:col-span-7 glass-panel rounded-xl flex flex-col overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <h3 class="text-base font-semibold text-slate-100">Luồng suy luận &amp; thực thi Multi-Agent</h3>
+            <span id="live-indicator" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+              <span class="w-2 h-2 rounded-full bg-sky-400 pulse-dot"></span> LIVE
+            </span>
+          </div>
+          <div class="flex items-center gap-2 text-sm">
+            <button id="btn-expand-all" class="px-3 py-1 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition">Mở tất cả</button>
+            <button id="btn-collapse-all" class="px-3 py-1 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition">Thu gọn</button>
+          </div>
+        </div>
+
+        <div id="timeline-container" class="p-5 space-y-4 max-h-[800px] overflow-y-auto">
+          <div class="text-center py-16 text-slate-400 text-base">
+            <p class="font-semibold text-slate-200 text-lg">Sẵn sàng trình diễn NT521_CompileAgent</p>
+            <p class="text-sm mt-2">Nhập URL GitHub ở chế độ <b>Live Build</b> hoặc chuyển sang <b>Replay Benchmark</b> để xem lại ca <code class="text-sky-400">libgcrypt</code> / <code class="text-sky-400">openssl</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: 4-Layer Verification, Binary Inspector & Dockerfile -->
+      <section class="xl:col-span-5 space-y-6">
+        <!-- Verification Card -->
+        <div class="glass-panel rounded-xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-base font-semibold text-slate-100">Kiểm định 4 tầng &amp; Binary Inspector</h3>
+            <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-md p-0.5 text-xs">
+              <button id="subtab-verify" class="px-3 py-1.5 rounded bg-slate-800 text-slate-100 font-semibold">Kiểm định ELF</button>
+              <button id="subtab-dockerfile" class="px-3 py-1.5 rounded text-slate-400 hover:text-slate-200 font-medium">Dockerfile</button>
+            </div>
+          </div>
+
+          <!-- Subtab 1: 4-Layer Verification + Binary Inspector -->
+          <div id="view-verify" class="p-5 space-y-5">
+            <div id="verify-empty" class="text-center py-12 text-slate-400 text-sm">
+              Kết quả kiểm định 4 tầng (ELF Magic Bytes, Target Match, <code class="text-slate-300">file -L</code>, <code class="text-slate-300">ldd</code>) sẽ hiển thị trực quan tại đây.
+            </div>
+
+            <div id="verify-content" class="hidden space-y-5">
+              <!-- Diagnosis Banner -->
+              <div id="diagnosis-banner" class="rounded-lg p-4 border flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs uppercase tracking-wider font-semibold opacity-80">Kết luận kiểm định độc lập</div>
+                  <div id="diagnosis-text" class="text-lg font-bold mt-1">—</div>
+                </div>
+                <div id="diagnosis-status-pill" class="px-3 py-1 rounded-md text-xs font-mono font-bold uppercase tracking-wider"></div>
+              </div>
+
+              <!-- 3-Way Comparison (LLM vs Checker vs Smoke) -->
+              <div class="grid grid-cols-3 gap-3">
+                <div class="rounded-lg p-3 bg-slate-900/90 border border-slate-800">
+                  <div class="text-xs uppercase tracking-wider text-slate-400 font-medium">LLM tự báo cáo</div>
+                  <div id="cmp-model" class="text-base font-bold font-mono mt-1.5">—</div>
+                </div>
+                <div class="rounded-lg p-3 bg-slate-900/90 border border-slate-800">
+                  <div class="text-xs uppercase tracking-wider text-slate-400 font-medium">Checker (NS / Strict)</div>
+                  <div id="cmp-checker" class="text-base font-bold font-mono mt-1.5">—</div>
+                </div>
+                <div class="rounded-lg p-3 bg-slate-900/90 border border-slate-800">
+                  <div class="text-xs uppercase tracking-wider text-slate-400 font-medium">Smoke (file &amp; ldd)</div>
+                  <div id="cmp-smoke" class="text-base font-bold font-mono mt-1.5">—</div>
+                </div>
+              </div>
+
+              <!-- 4-Layer Breakdown -->
+              <div class="rounded-lg bg-slate-950/70 border border-slate-800/90 p-4 space-y-2.5 text-sm">
+                <div class="font-semibold text-slate-200 text-xs uppercase tracking-wider">Chi tiết 4 tầng kiểm định</div>
+                <div class="grid grid-cols-1 gap-2">
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-800/70 gap-3">
+                    <span class="text-slate-400">Tầng 1 • Snapshot trước build</span>
+                    <span id="layer1-val" class="font-mono text-slate-100 text-right">—</span>
+                  </div>
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-800/70 gap-3">
+                    <span class="text-slate-400">Tầng 2 • Magic Bytes (ELF / Archive)</span>
+                    <span id="layer2-val" class="font-mono text-slate-100 text-right">—</span>
+                  </div>
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-800/70 gap-3">
+                    <span class="text-slate-400">Tầng 3 • Đối chiếu Target Files</span>
+                    <span id="layer3-val" class="font-mono text-slate-100 text-right">—</span>
+                  </div>
+                  <div class="flex items-center justify-between py-1.5 gap-3">
+                    <span class="text-slate-400">Tầng 4 • Smoke Check (<code class="text-slate-200">file -L</code> &amp; <code class="text-slate-200">ldd</code>)</span>
+                    <span id="layer4-val" class="font-mono text-slate-100 text-right">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Artifacts & Binary Inspector -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-sm font-semibold uppercase tracking-wider text-slate-200">Tệp nhị phân ELF / Thư viện sinh ra</h4>
+                  <span id="artifact-count-badge" class="text-xs font-mono text-slate-400">0 files</span>
+                </div>
+                <div id="artifacts-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtab 2: Auto-generated Dockerfile -->
+          <div id="view-dockerfile" class="hidden p-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm text-slate-400">Tự động tổng hợp từ chuỗi lệnh Shell thành công — tái dựng không cần GPU (Slide 27).</p>
+              <div class="flex gap-2">
+                <button id="btn-copy-dockerfile" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-sm text-slate-200 font-medium transition">Copy</button>
+                <button id="btn-download-dockerfile" class="px-3 py-1.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sm text-sky-300 border border-sky-500/30 font-medium transition">Tải Dockerfile</button>
+              </div>
+            </div>
+            <pre id="dockerfile-code" class="terminal-block p-4 text-emerald-300 overflow-x-auto max-h-[540px] whitespace-pre"># Chưa có dữ liệu build.</pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Quick Run Modal (for Live Build kept containers) -->
+  <div id="quickrun-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-700">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h4 class="text-base font-semibold text-slate-100">Chạy thử Binary trong Docker Container</h4>
+          <p id="qr-artifact-label" class="text-sm font-mono text-sky-400 mt-0.5">—</p>
+        </div>
+        <button id="qr-close" class="text-slate-300 hover:text-slate-100 text-sm font-medium px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">Đóng</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div class="flex gap-2.5">
+          <input id="qr-args" type="text" value="--help" placeholder="Tham số dòng lệnh (vd: --version, --help)"
+            class="flex-1 px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-base font-mono text-slate-100 focus:outline-none focus:border-sky-500" />
+          <button id="qr-exec" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-base transition">
+            Chạy lệnh
+          </button>
+        </div>
+        <div class="flex items-center gap-2 text-sm">
+          <span class="text-slate-400">Gợi ý:</span>
+          <button class="qr-preset px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs" data-args="--help">--help</button>
+          <button class="qr-preset px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs" data-args="--version">--version</button>
+          <button class="qr-preset px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs" data-args="-v">-v</button>
+        </div>
+        <pre id="qr-output" class="terminal-block p-4 text-slate-200 max-h-80 overflow-auto whitespace-pre-wrap">Nhấn "Chạy lệnh" để thực thi tệp nhị phân bên trong container Docker...</pre>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
